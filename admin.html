@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PARKFLOW — Admin Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F3F6F5;
+    --surface: #FFFFFF;
+    --ink: #16261F;
+    --ink-soft: #5B6B64;
+    --accent: #148F82;
+    --accent-soft: #E4F3F1;
+    --amber: #A9700E;
+    --amber-soft: #FCF1DC;
+    --coral: #C24435;
+    --coral-soft: #FBE4E1;
+    --line: #D8E1DE;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+  }
+
+  h1, h2, .brand { font-family: 'Space Grotesk', sans-serif; }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 48px;
+  }
+
+  .brand {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-mark {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--accent);
+    display: inline-block;
+    position: relative;
+  }
+  .brand-mark::after {
+    content: "";
+    position: absolute;
+    inset: 6px 9px;
+    background: #fff;
+    border-radius: 2px;
+  }
+
+  .nav-link {
+    color: #fff;
+    background: var(--ink);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: 8px;
+    transition: background 0.15s ease;
+  }
+  .nav-link:hover { background: var(--accent); }
+
+  .page {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 8px 32px 60px;
+  }
+
+  .page h1 {
+    font-size: 1.6rem;
+    margin: 8px 0 4px;
+  }
+
+  .page .sub {
+    margin: 0 0 20px;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+  }
+
+  /* ---------- Simulation control ---------- */
+  .sim-control {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 28px;
+  }
+
+  .sim-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  .sim-buttons {
+    display: flex;
+    gap: 8px;
+  }
+
+  .sim-btn {
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 9px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #FAFCFB;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .sim-btn:hover { border-color: var(--accent); }
+  .sim-btn.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+
+  .sim-note {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    flex-basis: 100%;
+  }
+
+  /* ---------- Stat cards ---------- */
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 30px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+  }
+
+  .stat-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.9rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .stat-label {
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+    margin-top: 4px;
+  }
+
+  /* ---------- Two-column layout ---------- */
+  .dash-layout {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 26px 28px;
+  }
+
+  .panel h2 {
+    font-size: 1.1rem;
+    margin: 0 0 18px;
+  }
+
+  .panel + .panel { margin-top: 20px; }
+
+  /* ---------- Busiest-area hero ---------- */
+  .area-hero {
+    border-radius: 14px;
+    border: 2px solid var(--line);
+    padding: 22px 24px;
+    margin-bottom: 18px;
+  }
+  .area-hero.normal { border-color: var(--accent); background: var(--accent-soft); }
+  .area-hero.moderate { border-color: var(--amber); background: var(--amber-soft); }
+  .area-hero.high { border-color: var(--coral); background: var(--coral-soft); }
+
+  .area-hero-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .area-hero.normal .area-hero-label { color: var(--accent); }
+  .area-hero.moderate .area-hero-label { color: var(--amber); }
+  .area-hero.high .area-hero-label { color: var(--coral); }
+
+  .area-hero-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .area-hero-meta { font-size: 1.02rem; }
+
+  /* ---------- Other areas: one line each ---------- */
+  .area-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.98rem;
+  }
+  .area-row:last-child { border-bottom: none; }
+
+  .area-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .area-dot.normal { background: var(--accent); }
+  .area-dot.moderate { background: var(--amber); }
+  .area-dot.high { background: var(--coral); }
+
+  .area-row-name { font-weight: 600; flex: 1; }
+  .area-row-status { color: var(--ink-soft); font-size: 0.9rem; }
+
+  /* ---------- Alerts & recommendations ---------- */
+  .alert-row, .rec-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+  .alert-row:last-child, .rec-row:last-child { border-bottom: none; }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-top: 6px;
+    flex-shrink: 0;
+    background: var(--coral);
+  }
+
+  .rec-row .dot { background: var(--accent); }
+
+  .calm-note {
+    color: var(--ink-soft);
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 900px) {
+    .stat-row { grid-template-columns: repeat(2, 1fr); }
+    .dash-layout { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 520px) {
+    .topbar, .page { padding-left: 20px; padding-right: 20px; }
+    .stat-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark"></span>PARKFLOW</div>
+    <a class="nav-link" href="parkflow.html">Driver view</a>
+  </header>
+
+  <main class="page">
+    <h1>Admin dashboard</h1>
+    <p class="sub">Choose a scenario to see how occupancy, alerts, and recommendations respond.</p>
+
+    <div class="sim-control">
+      <span class="sim-label">Simulation:</span>
+      <div class="sim-buttons">
+        <button class="sim-btn" data-scenario="normal">Normal Day</button>
+        <button class="sim-btn" data-scenario="peak">Peak Hour</button>
+        <button class="sim-btn" data-scenario="event">Large Event</button>
+      </div>
+      <span id="sim-note" class="sim-note"></span>
+    </div>
+
+    <div id="stat-row" class="stat-row"></div>
+
+    <div class="dash-layout">
+      <section class="panel">
+        <h2>Occupancy by area</h2>
+        <div id="area-list"></div>
+      </section>
+
+      <div>
+        <section class="panel">
+          <h2>High-demand alerts</h2>
+          <div id="alert-list"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Recommendations</h2>
+          <div id="rec-list"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="parkflow-data.js"></script>
+  <script>
+    // ---------- Simulation scenarios ----------
+    // Instead of reading the real device clock, each scenario pins a
+    // fixed simulated hour. "Large Event" also adds an extra crowd
+    // surge to one area, so judges can trigger a dramatic, repeatable
+    // demo moment instead of waiting for actual rush hour.
+    const scenarios = {
+      normal: {
+        label: 'Normal Day',
+        hour: 16,
+        eventArea: null,
+        eventBoost: 0,
+        note: 'Simulating a routine mid-afternoon hour (4:00 PM) — past lunch traffic, before evening rush.'
+      },
+      peak: {
+        label: 'Peak Hour',
+        hour: 18,
+        eventArea: null,
+        eventBoost: 0,
+        note: 'Simulating evening rush hour (6:00 PM) — office and transit hubs peak together.'
+      },
+      event: {
+        label: 'Large Event',
+        hour: 19,
+        eventArea: 'Phoenix Mall, Lower Parel',
+        eventBoost: 18,
+        note: 'Simulating 7:00 PM rush hour plus a +18% crowd surge at Phoenix Mall, Lower Parel (e.g. a big sale or concert).'
+      }
+    };
+
+    let currentScenario = 'normal';
+
+    function statusFor(occupancyPercent) {
+      if (occupancyPercent >= 70) return { label: 'Nearly full', cls: 'high' };
+      if (occupancyPercent >= 40) return { label: 'Busy', cls: 'moderate' };
+      return { label: 'Calm', cls: 'normal' };
+    }
+
+    function buildAreaSnapshot(scenarioKey) {
+      const scenario = scenarios[scenarioKey];
+
+      return Object.keys(parkingData).map(areaName => {
+        const lots = parkingData[areaName].map(lot => {
+          const curve = buildOccupancyCurve(lot.peaks, lot.base);
+          let occupiedPercent = occupancyAt(curve, scenario.hour);
+
+          if (areaName === scenario.eventArea) {
+            occupiedPercent = Math.min(98, occupiedPercent + scenario.eventBoost);
+          }
+
+          const occupiedSpots = Math.round(lot.totalSpots * occupiedPercent / 100);
+          return {
+            name: lot.name,
+            totalSpots: lot.totalSpots,
+            occupiedSpots,
+            occupiedPercent
+          };
+        });
+
+        const totalSpots = lots.reduce((sum, l) => sum + l.totalSpots, 0);
+        const occupiedSpots = lots.reduce((sum, l) => sum + l.occupiedSpots, 0);
+        const occupancyPercent = Math.round((occupiedSpots / totalSpots) * 100);
+
+        return { areaName, lots, totalSpots, occupiedSpots, occupancyPercent };
+      });
+    }
+
+    function renderStats(areas) {
+      const totalSpots = areas.reduce((sum, a) => sum + a.totalSpots, 0);
+      const occupiedSpots = areas.reduce((sum, a) => sum + a.occupiedSpots, 0);
+      const availableSpots = totalSpots - occupiedSpots;
+      const citywideOccupancy = Math.round((occupiedSpots / totalSpots) * 100);
+
+      const stats = [
+        { value: totalSpots, label: 'Total managed spots' },
+        { value: occupiedSpots, label: 'Occupied now' },
+        { value: availableSpots, label: 'Available now' },
+        { value: citywideOccupancy + '%', label: 'Citywide occupancy' }
+      ];
+
+      document.getElementById('stat-row').innerHTML = stats.map(s =>
+        '<div class="stat-card">' +
+          '<div class="stat-value">' + s.value + '</div>' +
+          '<div class="stat-label">' + s.label + '</div>' +
+        '</div>'
+      ).join('');
+    }
+
+    function renderAreas(areas) {
+      const sorted = [...areas].sort((a, b) => b.occupancyPercent - a.occupancyPercent);
+      const [busiest, ...rest] = sorted;
+
+      let html = '';
+
+      if (busiest) {
+        const status = statusFor(busiest.occupancyPercent);
+        const available = busiest.totalSpots - busiest.occupiedSpots;
+        html += (
+          '<div class="area-hero ' + status.cls + '">' +
+            '<div class="area-hero-label">Busiest area right now</div>' +
+            '<div class="area-hero-name">' + busiest.areaName + '</div>' +
+            '<div class="area-hero-meta">' + status.label + ' &middot; ' + available + ' spots available</div>' +
+          '</div>'
+        );
+      }
+
+      rest.forEach(area => {
+        const status = statusFor(area.occupancyPercent);
+        const available = area.totalSpots - area.occupiedSpots;
+        html += (
+          '<div class="area-row">' +
+            '<span class="area-dot ' + status.cls + '"></span>' +
+            '<span class="area-row-name">' + area.areaName + '</span>' +
+            '<span class="area-row-status">' + status.label + ' &middot; ' + available + ' available</span>' +
+          '</div>'
+        );
+      });
+
+      document.getElementById('area-list').innerHTML = html;
+    }
+
+    function renderAlerts(areas) {
+      const highDemand = areas
+        .filter(a => a.occupancyPercent >= 70)
+        .sort((a, b) => b.occupancyPercent - a.occupancyPercent);
+
+      const list = document.getElementById('alert-list');
+
+      if (highDemand.length === 0) {
+        list.innerHTML = '<p class="calm-note">All areas are currently within normal range.</p>';
+        return;
+      }
+
+      list.innerHTML = highDemand.map(area =>
+        '<div class="alert-row"><span class="dot"></span>' +
+          '<span><strong>' + area.areaName + '</strong> is nearly full.</span>' +
+        '</div>'
+      ).join('');
+    }
+
+    function renderRecommendations(areas) {
+      const recommendations = [];
+
+      areas.forEach(area => {
+        const nearlyFull = area.lots.filter(l => l.occupiedPercent >= 80);
+        if (nearlyFull.length === 0) return;
+
+        // The least-busy lot in the same area becomes the suggested
+        // overflow option.
+        const alternate = [...area.lots].sort((a, b) => a.occupiedPercent - b.occupiedPercent)[0];
+
+        nearlyFull.forEach(lot => {
+          if (lot.name === alternate.name) return; // it's already the emptiest lot
+          recommendations.push(
+            '<strong>' + lot.name + '</strong> is nearly full — redirect drivers to <strong>' + alternate.name + '</strong> in ' + area.areaName + '.'
+          );
+        });
+      });
+
+      const list = document.getElementById('rec-list');
+
+      if (recommendations.length === 0) {
+        list.innerHTML = '<p class="calm-note">No overflow redirects needed right now.</p>';
+        return;
+      }
+
+      list.innerHTML = recommendations.map(text =>
+        '<div class="rec-row"><span class="dot"></span><span>' + text + '</span></div>'
+      ).join('');
+    }
+
+    function renderAll(scenarioKey) {
+      const areas = buildAreaSnapshot(scenarioKey);
+      renderStats(areas);
+      renderAreas(areas);
+      renderAlerts(areas);
+      renderRecommendations(areas);
+      document.getElementById('sim-note').textContent = scenarios[scenarioKey].note;
+    }
+
+    function setScenario(scenarioKey) {
+      currentScenario = scenarioKey;
+      document.querySelectorAll('.sim-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.scenario === scenarioKey);
+      });
+      renderAll(scenarioKey);
+    }
+
+    document.querySelectorAll('.sim-btn').forEach(btn => {
+      btn.addEventListener('click', () => setScenario(btn.dataset.scenario));
+    });
+
+    setScenario('normal');
+  </script>
+
+</body>
+</html>

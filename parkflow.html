@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PARKFLOW — Find Parking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F3F6F5;
+    --surface: #FFFFFF;
+    --ink: #16261F;
+    --ink-soft: #5B6B64;
+    --accent: #148F82;     /* teal — "available / go" */
+    --accent-soft: #E4F3F1;
+    --line: #D8E1DE;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+  }
+
+  h1, .brand {
+    font-family: 'Space Grotesk', sans-serif;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 48px;
+  }
+
+  .brand {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-mark {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--accent);
+    display: inline-block;
+    position: relative;
+  }
+  .brand-mark::after {
+    content: "";
+    position: absolute;
+    inset: 6px 9px;
+    background: #fff;
+    border-radius: 2px;
+  }
+
+  .tagline {
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+  }
+
+  .nav-link {
+    color: #fff;
+    background: var(--ink);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: 8px;
+    transition: background 0.15s ease;
+  }
+  .nav-link:hover { background: var(--accent); }
+
+  /* ---------- Stage with parking-stripe background ---------- */
+  .stage {
+    position: relative;
+    min-height: calc(100vh - 76px);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 32px;
+    overflow: hidden;
+  }
+
+  .layout {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 28px;
+    width: 100%;
+    max-width: 1240px;
+    align-items: start;
+  }
+
+  .lot-lines {
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+      90deg,
+      transparent 0 78px,
+      var(--line) 78px 82px,
+      transparent 82px 160px
+    );
+    opacity: 0.5;
+    mask-image: linear-gradient(to bottom, transparent, black 20%, black 80%, transparent);
+  }
+
+  /* ---------- Request card ---------- */
+  .request-card {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 20px 40px -28px rgba(22, 38, 31, 0.35);
+    width: 100%;
+    padding: 36px 32px 32px;
+  }
+
+  /* ---------- Results panel (right column) ---------- */
+  .results-panel {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 20px 40px -28px rgba(22, 38, 31, 0.35);
+    width: 100%;
+    min-height: 100%;
+    padding: 36px 36px 40px;
+  }
+
+  .results-panel h1 {
+    font-size: 1.5rem;
+    margin: 0 0 6px;
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 20px 0 4px;
+    color: var(--ink-soft);
+  }
+
+  .empty-state .empty-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1.5px dashed var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-soft);
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+  }
+
+  .empty-state p {
+    margin: 0;
+    font-size: 0.92rem;
+    max-width: 32ch;
+    line-height: 1.5;
+  }
+
+  .request-card h1 {
+    font-size: 1.5rem;
+    margin: 0 0 6px;
+    line-height: 1.25;
+  }
+
+  .sub {
+    margin: 0 0 26px;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+  }
+
+  label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--ink);
+  }
+
+  select, input {
+    width: 100%;
+    font-family: inherit;
+    font-size: 0.95rem;
+    padding: 11px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: #FAFCFB;
+    color: var(--ink);
+  }
+
+  select:focus, input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .field-group { margin-bottom: 18px; }
+
+  .row {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .row .field { flex: 1; }
+
+  button[type="submit"] {
+    width: 100%;
+    padding: 13px;
+    margin-top: 6px;
+    background: var(--ink);
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 0.98rem;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  button[type="submit"]:hover { background: var(--accent); }
+
+  .result-preview {
+    margin-top: 22px;
+    padding: 16px 18px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    font-size: 0.9rem;
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  .result-preview strong { color: var(--accent); }
+
+  /* ---------- Recommendations ---------- */
+  .recommendations {
+    margin-top: 26px;
+  }
+
+  .recommendations h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.05rem;
+    margin: 0 0 14px;
+  }
+
+  .rec-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* ---------- Hero pick: the one card a driver actually needs ---------- */
+  .rec-hero {
+    border: 2px solid var(--accent);
+    border-radius: 14px;
+    padding: 22px 24px;
+    background: var(--accent-soft);
+  }
+
+  .rec-hero-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .rec-hero-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+
+  .rec-hero-meta {
+    font-size: 1.05rem;
+    color: var(--ink);
+  }
+
+  .rec-hero-meta strong { color: var(--accent); }
+
+  /* ---------- Backup options: one line each, nothing to read closely ---------- */
+  .rec-alt-heading {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+    margin: 4px 0 2px;
+  }
+
+  .rec-alt-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--line);
+    font-size: 1rem;
+  }
+  .rec-alt-row:last-child { border-bottom: none; }
+
+  .rec-alt-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .rec-alt-dot.recommended { background: var(--accent); }
+  .rec-alt-dot.moderate { background: #C98A1F; }
+  .rec-alt-dot.busy { background: #C24435; }
+
+  .rec-alt-name { font-weight: 600; flex: 1; }
+  .rec-alt-status { color: var(--ink-soft); font-size: 0.92rem; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 520px) {
+    .topbar { padding: 18px 20px; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .row { flex-direction: column; gap: 0; }
+    .request-card, .results-panel { padding: 28px 22px; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark"></span>PARKFLOW</div>
+    <a class="nav-link" href="admin.html">Admin dashboard</a>
+  </header>
+
+  <main class="stage">
+    <div class="lot-lines" aria-hidden="true"></div>
+
+    <div class="layout">
+      <section class="request-card">
+        <h1>Where are you headed?</h1>
+        <p class="sub">Tell us your plan and we'll line up a spot for you.</p>
+
+        <form id="driver-form">
+          <div class="field-group">
+            <label for="destination">Destination</label>
+            <select id="destination" required>
+              <option value="" disabled selected>Choose an area</option>
+              <option value="Bandra Kurla Complex">Bandra Kurla Complex</option>
+              <option value="Andheri Station East">Andheri Station East</option>
+              <option value="Powai Tech Park">Powai Tech Park</option>
+              <option value="Phoenix Mall, Lower Parel">Phoenix Mall, Lower Parel</option>
+              <option value="Worli Sea Face">Worli Sea Face</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="arrival">Arrival time</label>
+              <input type="time" id="arrival" required>
+            </div>
+            <div class="field">
+              <label for="duration">Duration (hrs)</label>
+              <input type="number" id="duration" min="1" max="12" step="1" value="2" required>
+            </div>
+          </div>
+
+          <button type="submit">Find parking</button>
+        </form>
+      </section>
+
+      <section class="results-panel">
+        <h1>Your parking options</h1>
+        <p class="sub">Results will rank by predicted availability, distance, and current occupancy.</p>
+
+        <div id="empty-state" class="empty-state">
+          <span class="empty-mark">P</span>
+          <p>Fill in your destination, arrival time, and duration on the left to see ranked parking options here.</p>
+        </div>
+
+        <div id="result-preview" class="result-preview" hidden></div>
+
+        <div id="recommendations" class="recommendations" hidden>
+          <div id="rec-grid" class="rec-grid"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="parkflow-data.js"></script>
+  <script>
+    // This object is the single "request" that will later feed the
+    // recommendation engine in Step 2. Keeping it as one plain object
+    // makes it easy to explain to judges: "the form fills this, the
+    // engine reads this."
+    let currentRequest = null;
+
+    const form = document.getElementById('driver-form');
+    const preview = document.getElementById('result-preview');
+    const recWrap = document.getElementById('recommendations');
+    const recGrid = document.getElementById('rec-grid');
+    const emptyState = document.getElementById('empty-state');
+
+    // parkingData, buildOccupancyCurve, occupancyAt, and
+    // timeToFractionalHour now come from parkflow-data.js, loaded
+    // above — this file only ranks lots and renders cards.
+
+    function generateRecommendations(request) {
+      const lots = parkingData[request.destination] || [];
+      const maxDistance = Math.max(...lots.map(l => l.distanceKm));
+      const nowFractionalHour = new Date().getHours() + new Date().getMinutes() / 60;
+      const arrivalFractionalHour = timeToFractionalHour(request.arrival);
+
+      const scored = lots.map(lot => {
+        const curve = buildOccupancyCurve(lot.peaks, lot.base);
+        const predictedOccupied = occupancyAt(curve, arrivalFractionalHour);
+        const currentOccupied = occupancyAt(curve, nowFractionalHour);
+
+        const predictedAvailability = 100 - predictedOccupied;
+        const currentAvailability = 100 - currentOccupied;
+        const distanceScore = 100 - (lot.distanceKm / maxDistance) * 100;
+
+        const score = Math.round(
+          0.5 * predictedAvailability +
+          0.3 * distanceScore +
+          0.2 * currentAvailability
+        );
+
+        return {
+          name: lot.name,
+          distanceKm: lot.distanceKm,
+          totalSpots: lot.totalSpots,
+          predictedAvailability: Math.round(predictedAvailability),
+          currentAvailability: Math.round(currentAvailability),
+          availableAtArrival: Math.round(lot.totalSpots * predictedAvailability / 100),
+          score
+        };
+      });
+
+      return scored.sort((a, b) => b.score - a.score);
+    }
+
+    function badgeFor(score) {
+      if (score >= 70) return { label: 'Recommended', cls: 'recommended' };
+      if (score >= 40) return { label: 'Moderate', cls: 'moderate' };
+      return { label: 'Busy', cls: 'busy' };
+    }
+
+    function spaceWording(availabilityPercent) {
+      if (availabilityPercent >= 60) return 'Plenty of space';
+      if (availabilityPercent >= 30) return 'Some space';
+      return 'Nearly full';
+    }
+
+    function renderRecommendations(request) {
+      const ranked = generateRecommendations(request);
+      const [top, ...rest] = ranked;
+
+      let html = '';
+
+      if (top) {
+        html += (
+          '<div class="rec-hero">' +
+            '<div class="rec-hero-label">Best option</div>' +
+            '<div class="rec-hero-name">' + top.name + '</div>' +
+            '<div class="rec-hero-meta">' + top.distanceKm + ' km away &middot; <strong>' + spaceWording(top.predictedAvailability) + '</strong></div>' +
+          '</div>'
+        );
+      }
+
+      if (rest.length > 0) {
+        html += '<div class="rec-alt-heading">Other options nearby</div>';
+        rest.forEach(lot => {
+          const badge = badgeFor(lot.score);
+          html += (
+            '<div class="rec-alt-row">' +
+              '<span class="rec-alt-dot ' + badge.cls + '"></span>' +
+              '<span class="rec-alt-name">' + lot.name + '</span>' +
+              '<span class="rec-alt-status">' + lot.distanceKm + ' km &middot; ' + spaceWording(lot.predictedAvailability) + '</span>' +
+            '</div>'
+          );
+        });
+      }
+
+      recGrid.innerHTML = html;
+      recWrap.hidden = false;
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault(); // stop the page from reloading
+
+      const destination = document.getElementById('destination').value;
+      const arrival = document.getElementById('arrival').value; // "HH:MM"
+      const duration = Number(document.getElementById('duration').value);
+
+      // Compute a simple departure time so we can show the full window.
+      const [h, m] = arrival.split(':').map(Number);
+      const departureDate = new Date(2000, 0, 1, h, m);
+      departureDate.setHours(departureDate.getHours() + duration);
+      const departure = departureDate.toTimeString().slice(0, 5);
+
+      currentRequest = { destination, arrival, duration, departure };
+      emptyState.hidden = true;
+
+      preview.hidden = false;
+      preview.innerHTML = 'Finding parking near <strong>' + destination + '</strong>';
+
+      renderRecommendations(currentRequest);
+    });
+  </script>
+
+</body>
+</html>
